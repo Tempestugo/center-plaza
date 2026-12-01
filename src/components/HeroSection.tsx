@@ -4,10 +4,7 @@ import { ArrowDown, MapPin, Coffee, Clock } from "lucide-react";
 import bgHeroImage from "@/assets/bg-hero-hootel.jpg";
 
 const getDefaultPromoText = () => {
-  const now = new Date();
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  return `Válido até ${lastDay}/${month}`;
+  return "Válido até 05/12";
 };
 
 const HeroSection = () => {

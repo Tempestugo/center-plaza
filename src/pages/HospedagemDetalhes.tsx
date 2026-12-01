@@ -61,6 +61,7 @@ const HospedagemDetalhes = () => {
   const [withBreakfast, setWithBreakfast] = useState(false);
   const [applyBlackFriday, setApplyBlackFriday] = useState(false);
   const [defaultBreakfastPrice, setDefaultBreakfastPrice] = useState<number>(35);
+  const [promoShortDate, setPromoShortDate] = useState<string>("05/12");
   const [dynamicTotal, setDynamicTotal] = useState<number | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -80,6 +81,15 @@ const HospedagemDetalhes = () => {
           if (!isNaN(parsed) && parsed >= 0) {
             setDefaultBreakfastPrice(parsed);
           }
+        }
+      })
+      .catch(() => {});
+    fetch("/api/settings/promo_text")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.value && String(d.value).trim()) {
+          const cleanDate = String(d.value).replace(/válido até\s*/i, "").trim();
+          if (cleanDate) setPromoShortDate(cleanDate);
         }
       })
       .catch(() => {});
@@ -577,7 +587,7 @@ if (room.amenities) {
                               Black Friday • 3ª Diária Grátis
                             </div>
                             <div className="text-[11px] text-stone-200 leading-snug">
-                              Na compra de 2 diárias, a <strong>3ª sai por nossa conta</strong>! Válido até o fim deste mês para reservas de <strong>01/01 a 28/02</strong>.
+                              Na compra de 2 diárias, a <strong>3ª sai por nossa conta</strong>! Válido até {promoShortDate} para reservas de <strong>01/01 a 28/02</strong>.
                             </div>
                           </div>
                         </div>
