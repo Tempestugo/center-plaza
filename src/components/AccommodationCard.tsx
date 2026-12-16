@@ -23,6 +23,7 @@ interface AccommodationCardProps {
   breakfastPrice?: number | null;
   promoBadgeText?: string | null;
   blackFridayPromo?: boolean;
+  freeBreakfast3Nights?: boolean;
 }
 
 const getDefaultShortPromoDate = () => {
@@ -67,9 +68,11 @@ const AccommodationCard = ({
   breakfastPrice,
   promoBadgeText,
   blackFridayPromo,
+  freeBreakfast3Nights,
 }: AccommodationCardProps) => {
   const navigate = useNavigate();
   const isBlackFridayRoom = Boolean(blackFridayPromo);
+  const isFreeBreakfast3Nights = Boolean(freeBreakfast3Nights);
   const [promoText, setPromoText] = useState<string>(getDefaultShortPromoDate());
 
   useEffect(() => {
@@ -143,7 +146,7 @@ const AccommodationCard = ({
           <span className="text-[11px] text-stone-300">({reviewCount})</span>
         </div>
 
-        {/* Faixa na base da foto — Black Friday (3ª diária por nossa conta) ou Café/Promo */}
+        {/* Faixa na base da foto — Black Friday, Café Grátis 3+ diárias ou Café/Promo */}
         {isActive && isBlackFridayRoom ? (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-r from-stone-950 via-stone-900 to-stone-950 text-amber-400 border-t border-amber-500/40 py-1.5 px-3 flex items-center justify-between font-bold shadow-md">
             <div className="flex items-center gap-1.5 text-xs truncate pr-2">
@@ -152,6 +155,16 @@ const AccommodationCard = ({
             <div className="flex items-center gap-1 text-[10px] font-extrabold bg-amber-500 text-stone-950 px-2 py-0.5 rounded-full shrink-0">
               <Clock className="w-3 h-3" />
               <span>Até {promoText}</span>
+            </div>
+          </div>
+        ) : isActive && isFreeBreakfast3Nights ? (
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-r from-emerald-700 via-emerald-600 to-emerald-700 text-white py-1.5 px-3 flex items-center justify-between font-semibold shadow-md">
+            <div className="flex items-center gap-1.5 text-xs truncate pr-2">
+              <Coffee className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Café grátis em estadias de 3+ diárias</span>
+            </div>
+            <div className="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded-full shrink-0">
+              3+ DIÁRIAS
             </div>
           </div>
         ) : isActive && (includesCafe || hasCafe(amenities) || promoBadgeText) ? (
@@ -223,6 +236,18 @@ const AccommodationCard = ({
               </p>
               <p className="text-[11px] text-stone-200 leading-snug mt-0.5">
                 Na compra de 2 diárias, a <strong className="text-amber-300">3ª diária sai por nossa conta</strong>! Válido até {promoText} para reservas de <strong>01/01 a 28/02</strong>.
+              </p>
+            </div>
+          )}
+
+          {isActive && isFreeBreakfast3Nights && (
+            <div className="mt-3 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 border border-emerald-300 dark:border-emerald-700/60 shadow-sm">
+              <p className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide flex items-center gap-1">
+                <Coffee className="w-3.5 h-3.5 shrink-0" />
+                Café da Manhã Grátis (3+ Diárias)
+              </p>
+              <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug mt-0.5">
+                A partir de <strong>3 diárias</strong>, todos os dias saem com <strong>café da manhã por nossa conta</strong>!
               </p>
             </div>
           )}

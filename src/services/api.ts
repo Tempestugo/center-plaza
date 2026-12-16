@@ -56,6 +56,7 @@ export interface RoomType {
   breakfast_price?: number | null;
   promo_badge_text?: string | null;
   black_friday_promo?: number | boolean;
+  free_breakfast_3nights?: number | boolean;
 }
 
 export interface Reservation {

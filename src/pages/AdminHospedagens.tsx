@@ -52,6 +52,7 @@ const EMPTY_ROOM = {
   breakfast_price: "",
   promo_badge_text: "",
   black_friday_promo: false,
+  free_breakfast_3nights: false,
   amenities: [] as string[],
 };
 
@@ -285,6 +286,25 @@ export default function AdminHospedagens() {
     }
   };
 
+  const toggleFreeBreakfast3Nights = async (room: RoomType) => {
+    setTogglingId(room.id);
+    const isCurrentlyActive = Number(room.free_breakfast_3nights) === 1;
+    const newVal = isCurrentlyActive ? 0 : 1;
+    try {
+      await roomService.update(room.id, { free_breakfast_3nights: newVal } as any);
+      setRooms(prev => prev.map(r => r.id === room.id ? { ...r, free_breakfast_3nights: newVal } : r));
+      toast.success(
+        newVal === 1
+          ? `Café Grátis (3+ diárias) ativado em "${room.name}"!`
+          : `Café Grátis (3+ diárias) desativado em "${room.name}"`
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Erro ao alterar promoção de café grátis");
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const fmtDate = (dStr: string) => {
     if (!dStr) return "";
     const parts = dStr.split("T")[0].split("-");
@@ -464,6 +484,7 @@ export default function AdminHospedagens() {
       breakfast_price: r.breakfast_price != null ? String(r.breakfast_price) : "",
       promo_badge_text: r.promo_badge_text ?? "",
       black_friday_promo: Number(r.black_friday_promo) === 1,
+      free_breakfast_3nights: Number(r.free_breakfast_3nights) === 1,
       amenities: am,
     });
 
@@ -510,6 +531,7 @@ export default function AdminHospedagens() {
         breakfast_price: parsedBfPrice !== null && !isNaN(parsedBfPrice) ? parsedBfPrice : null,
         promo_badge_text: roomForm.promo_badge_text.trim() || null,
         black_friday_promo: roomForm.black_friday_promo ? 1 : 0,
+        free_breakfast_3nights: roomForm.free_breakfast_3nights ? 1 : 0,
       };
 
       if (roomModal === "create") {
@@ -759,6 +781,17 @@ export default function AdminHospedagens() {
                       {togglingId === room.id
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
                         : <Switch checked={Number(room.black_friday_promo) === 1} onCheckedChange={() => toggleBlackFriday(room)} className="scale-75" title="Ativar/Desativar Black Friday: 3ª Diária por nossa conta (01/01 a 28/02)" />
+                      }
+                    </div>
+
+                    {/* Promoção Café da Manhã Grátis (3+ diárias) */}
+                    <div className="flex items-center justify-between pt-0.5">
+                      <span className={`font-medium flex items-center gap-1 ${Number(room.free_breakfast_3nights) === 1 ? "text-emerald-600 font-bold" : "text-stone-400"}`}>
+                        <Coffee className="w-3 h-3" /> Café Grátis (3+ noites)
+                      </span>
+                      {togglingId === room.id
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                        : <Switch checked={Number(room.free_breakfast_3nights) === 1} onCheckedChange={() => toggleFreeBreakfast3Nights(room)} className="scale-75" title="Ativar/Desativar Café da Manhã Grátis para estadias a partir de 3 diárias" />
                       }
                     </div>
                   </div>
@@ -1025,6 +1058,21 @@ export default function AdminHospedagens() {
                       <Switch
                         checked={roomForm.black_friday_promo}
                         onCheckedChange={(checked) => setRoomForm(p => ({ ...p, black_friday_promo: checked }))}
+                      />
+                    </div>
+                    <div className="col-span-1 md:col-span-2 p-3.5 rounded-lg border border-emerald-500/50 bg-emerald-950/90 text-white flex items-center justify-between gap-4">
+                      <div className="space-y-0.5">
+                        <div className="text-sm font-bold text-emerald-300 flex items-center gap-1.5">
+                          <Coffee className="w-4 h-4" />
+                          Promoção Café da Manhã Grátis — A partir de 3 Diárias
+                        </div>
+                        <p className="text-xs text-emerald-100/80">
+                          Em reservas a partir de 3 diárias, todos os dias saem com café da manhã por conta do hotel, exibindo a economia no card, na calculadora e na mensagem do WhatsApp.
+                        </p>
+                      </div>
+                      <Switch
+                        checked={roomForm.free_breakfast_3nights}
+                        onCheckedChange={(checked) => setRoomForm(p => ({ ...p, free_breakfast_3nights: checked }))}
                       />
                     </div>
                     <div className="space-y-1.5">

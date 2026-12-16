@@ -271,8 +271,15 @@ if (room.amenities) {
       ? Math.round((rawBreakfastPrice - baseNightPrice) * 100) / 100
       : rawBreakfastPrice;
 
+  const hasFreeBreakfast3NightsPromo = Number((room as any).free_breakfast_3nights) === 1;
+  const isFreeBreakfastUnlocked = hasFreeBreakfast3NightsPromo && nights >= 3;
+  const freeBreakfastSavings = isFreeBreakfastUnlocked
+    ? Math.round(breakfastAddonPerNight * nights * 100) / 100
+    : 0;
+  const potential3NightsSavings = Math.round(breakfastAddonPerNight * 3 * 100) / 100;
+
   const extraBreakfastPerNight =
-    effectiveBreakfastMode === "optional" && withBreakfast
+    effectiveBreakfastMode === "optional" && withBreakfast && !isFreeBreakfastUnlocked
       ? breakfastAddonPerNight
       : 0;
 
@@ -317,8 +324,15 @@ if (room.amenities) {
     maximumFractionDigits: 2,
   });
 
+  const formattedFreeBreakfastSavings = freeBreakfastSavings.toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
   const breakfastSummaryLabel =
-    effectiveBreakfastMode === "included"
+    isFreeBreakfastUnlocked
+      ? "Café da manhã grátis (por conta do hotel)"
+      : effectiveBreakfastMode === "included"
       ? "Incluso na diária"
       : withBreakfast
       ? "Com café da manhã"
@@ -331,6 +345,11 @@ if (room.amenities) {
     ...(hasBlackFridayPromo
       ? [
           `• *Campanha:* Black Friday - 3ª Diária por nossa conta (Reservas de 01/01 a 28/02)`,
+        ]
+      : []),
+    ...(isFreeBreakfastUnlocked
+      ? [
+          `• *Promoção:* Café da manhã grátis em todos os dias (3+ diárias - economia de R$ ${formattedFreeBreakfastSavings})`,
         ]
       : []),
     `• *Regime:* ${breakfastSummaryLabel}`,
@@ -597,7 +616,49 @@ if (room.amenities) {
                       </label>
                     )}
 
-                    {effectiveBreakfastMode === "optional" ? (
+                    {hasFreeBreakfast3NightsPromo && (
+                      isFreeBreakfastUnlocked ? (
+                        <div className="p-3 rounded-lg border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-sm space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                              <Coffee className="w-4 h-4 shrink-0" />
+                              Café da manhã GRÁTIS liberado!
+                            </span>
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">
+                              ECONOMIZE R$ {freeBreakfastSavings.toLocaleString("pt-BR")}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug">
+                            Todos os <strong>{nights} dias</strong> com café da manhã <strong>por conta do hotel</strong> (valor normal: <span className="line-through">R$ {formattedFreeBreakfastSavings}</span>).
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="p-3 rounded-lg border border-emerald-400/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100 space-y-2">
+                          <div className="flex items-start gap-2">
+                            <Coffee className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            <div className="text-[11px] leading-snug">
+                              <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                                Ganhe Café da Manhã Grátis em todos os dias!
+                              </div>
+                              <p className="text-emerald-700 dark:text-emerald-200/90 mt-0.5">
+                                Adicione mais <strong>{3 - nights} {3 - nights === 1 ? "noite" : "noites"}</strong> (3+ diárias) e economize <strong>R$ {potential3NightsSavings.toLocaleString("pt-BR")}</strong> no café da manhã.
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setNights(3)}
+                            className="w-full h-7 text-xs font-bold border-emerald-500 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:text-emerald-300"
+                          >
+                            Selecionar 3 diárias e ganhar café grátis
+                          </Button>
+                        </div>
+                      )
+                    )}
+
+                    {effectiveBreakfastMode === "optional" && !isFreeBreakfastUnlocked ? (
                       <label
                         htmlFor="include-breakfast-checkbox"
                         className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-all select-none ${
@@ -718,6 +779,17 @@ if (room.amenities) {
                         <div className="flex justify-between mb-2 text-amber-600 dark:text-amber-400 font-semibold text-sm">
                           <span>Black Friday (3ª diária grátis)</span>
                           <span>- R$ {blackFridayDiscount.toLocaleString("pt-BR")}</span>
+                        </div>
+                      )}
+                      {isFreeBreakfastUnlocked && (
+                        <div className="flex justify-between mb-2 text-emerald-600 dark:text-emerald-400 font-semibold text-sm">
+                          <span>Café da manhã ({nights} dias)</span>
+                          <span>
+                            <span className="line-through text-muted-foreground font-normal mr-1.5 text-xs">
+                              R$ {freeBreakfastSavings.toLocaleString("pt-BR")}
+                            </span>
+                            GRÁTIS
+                          </span>
                         </div>
                       )}
                       <div className="flex justify-between mb-2 text-muted-foreground text-sm">

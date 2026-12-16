@@ -19,6 +19,7 @@ export interface AccommodationData {
   breakfastPrice?: number | null;
   promoBadgeText?: string | null;
   blackFridayPromo?: boolean;
+  freeBreakfast3Nights?: boolean;
 }
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=800&q=80';
@@ -113,6 +114,7 @@ function mapRoomToAccommodation(
     breakfastPrice: (room as any).breakfast_price != null ? Number((room as any).breakfast_price) : null,
     promoBadgeText: (room as any).promo_badge_text || null,
     blackFridayPromo: Number((room as any).black_friday_promo) === 1,
+    freeBreakfast3Nights: Number((room as any).free_breakfast_3nights) === 1,
   };
 }
 
