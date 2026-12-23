@@ -568,14 +568,25 @@ if (room.amenities) {
                 <CardContent className="p-4 sm:p-6">
                   <div className="space-y-4">
                     <div className="text-center">
-                      <div className="flex items-center justify-center gap-2 mb-1.5">
-                        <span className="text-base text-muted-foreground line-through font-medium">
-                          R$ {Math.round(displayedNightPrice / 0.75).toLocaleString("pt-BR")}
-                        </span>
-                        <span className="text-xs bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-bold px-2 py-0.5 rounded-md">
-                          -25% OFF
-                        </span>
-                      </div>
+                      {isFreeBreakfastUnlocked ? (
+                        <div className="flex items-center justify-center gap-2 mb-1.5">
+                          <span className="text-base text-muted-foreground line-through font-medium">
+                            R$ {(displayedNightPrice + breakfastAddonPerNight).toLocaleString("pt-BR")}
+                          </span>
+                          <span className="text-xs bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-bold px-2 py-0.5 rounded-md">
+                            CAFÉ GRÁTIS
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center gap-2 mb-1.5">
+                          <span className="text-base text-muted-foreground line-through font-medium">
+                            R$ {Math.round(displayedNightPrice / 0.75).toLocaleString("pt-BR")}
+                          </span>
+                          <span className="text-xs bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-bold px-2 py-0.5 rounded-md">
+                            -25% OFF
+                          </span>
+                        </div>
+                      )}
                       <div className="text-3xl sm:text-4xl font-extrabold text-primary mb-0.5">
                         R$ {displayedNightPrice.toLocaleString("pt-BR")}
                       </div>
