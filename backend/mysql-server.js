@@ -223,6 +223,76 @@ async function initDatabase() {
   // Limpar tarifas anuais antigas sem rótulo que sobrescreviam o preço base (ex: 205 sobre 206)
   try { await db.query("DELETE FROM custom_rates WHERE DATEDIFF(end_date, start_date) > 60 AND (label IS NULL OR label = '')"); } catch (e) { }
 
+  // Migração única das tarifas Com Café / Sem Café (Individual, Duplo/Casal, Triplo e Quádruplo)
+  try {
+    const [[migrated]] = await db.query("SELECT value FROM settings WHERE `key` = 'tarifas_com_cafe_2026_12'");
+    if (!migrated) {
+      const [allRooms] = await db.query("SELECT * FROM room_types");
+      let hasQuad = false;
+      for (const rm of allRooms) {
+        const lower = (rm.name || '').toLowerCase();
+        if (lower.includes('solteiro') || lower.includes('individual') || Number(rm.max_occupancy) === 1) {
+          await db.execute(
+            "UPDATE room_types SET price_per_night = 161.88, breakfast_price = 186.88, breakfast_mode = 'optional', max_occupancy = 1 WHERE id = ?",
+            [rm.id]
+          );
+        } else if (lower.includes('triplo') || Number(rm.max_occupancy) === 3) {
+          const desc = (rm.description && rm.description.trim().length > 10)
+            ? rm.description
+            : 'Quarto espaçoso para até 3 pessoas com opção de 3 camas de solteiro ou 1 cama de casal + 1 cama de solteiro. Ambiente climatizado com Wi-Fi e TV.';
+          await db.execute(
+            "UPDATE room_types SET price_per_night = 323.76, breakfast_price = 398.76, breakfast_mode = 'optional', max_occupancy = 3, description = ? WHERE id = ?",
+            [desc, rm.id]
+          );
+        } else if (lower.includes('quádruplo') || lower.includes('quadruplo') || lower.includes('beliche') || Number(rm.max_occupancy) >= 4) {
+          hasQuad = true;
+          const desc = 'Quarto amplo para até 4 pessoas com opção de 2 beliches, 1 cama de casal + 2 camas de solteiro ou 1 cama de casal + 1 beliche. Ideal para famílias e grupos.';
+          await db.execute(
+            "UPDATE room_types SET name = 'Quarto Quádruplo', price_per_night = 435.85, breakfast_price = 535.85, breakfast_mode = 'optional', max_occupancy = 4, description = ?, is_active = 1, is_visible = 1 WHERE id = ?",
+            [desc, rm.id]
+          );
+        } else if (lower.includes('duplo') || lower.includes('casal') || Number(rm.max_occupancy) === 2) {
+          await db.execute(
+            "UPDATE room_types SET price_per_night = 206.03, breakfast_price = 256.03, breakfast_mode = 'optional', max_occupancy = 2 WHERE id = ?",
+            [rm.id]
+          );
+        }
+      }
+      if (!hasQuad) {
+        const [[hotelRow]] = await db.query("SELECT id FROM hotels LIMIT 1");
+        if (hotelRow) {
+          await db.execute(
+            "INSERT INTO room_types (hotel_id, name, description, bed_type, bed_count, max_occupancy, amenities, bathroom_type, smoking_allowed, price_per_night, is_active, is_visible, total_units, breakfast_mode, breakfast_price) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+              hotelRow.id,
+              'Quarto Quádruplo',
+              'Quarto amplo para até 4 pessoas com opção de 2 beliches, 1 cama de casal + 2 camas de solteiro ou 1 cama de casal + 1 beliche. Ideal para famílias e grupos.',
+              'Quádruplo',
+              4,
+              4,
+              JSON.stringify(['Ar condicionado', 'TV', 'Wi-Fi', 'Frigobar']),
+              'Privativo',
+              0,
+              435.85,
+              1,
+              1,
+              2,
+              'optional',
+              535.85
+            ]
+          );
+        }
+      }
+      await db.execute(
+        "INSERT INTO settings (`key`, value) VALUES ('default_breakfast_price', '25') ON DUPLICATE KEY UPDATE value = '25'"
+      );
+      await db.execute(
+        "INSERT INTO settings (`key`, value) VALUES ('tarifas_com_cafe_2026_12', 'done') ON DUPLICATE KEY UPDATE value = 'done'"
+      );
+      console.log('✅ Migração de tarifas Com Café / Sem Café concluída.');
+    }
+  } catch (e) { console.error('Erro migração tarifas:', e.message); }
+
 
 
   const [[admin]] = await db.query("SELECT id FROM users WHERE username = 'admin@centerplaza.com'");

@@ -741,7 +741,12 @@ export default function AdminHospedagens() {
                   <div className="space-y-0.5">
                     {room.room_number && <p className="text-[10px] font-mono text-muted-foreground">Nº {room.room_number}</p>}
                     <p className="text-xs font-semibold leading-tight line-clamp-1">{room.name}</p>
-                    <p className="text-xs text-muted-foreground">{fmtCurrency(room.price_per_night)}/noite</p>
+                    <p className="text-xs text-muted-foreground">
+                      {room.breakfast_price ? `${fmtCurrency(room.breakfast_price)} c/ café` : `${fmtCurrency(room.price_per_night)}/noite`}
+                    </p>
+                    {room.breakfast_price ? (
+                      <p className="text-[10px] text-muted-foreground/80">{fmtCurrency(room.price_per_night)} s/ café</p>
+                    ) : null}
                     <p className="text-[10px] text-muted-foreground">
                       {room.total_units || 1} unidade{(room.total_units || 1) !== 1 ? "s" : ""} · máx {room.max_occupancy ?? (room as any).capacity} hóspede{(room.max_occupancy ?? (room as any).capacity) !== 1 ? "s" : ""}
                     </p>

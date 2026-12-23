@@ -58,9 +58,9 @@ const HospedagemDetalhes = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [guests, setGuests] = useState(2);
   const [nights, setNights] = useState(1);
-  const [withBreakfast, setWithBreakfast] = useState(false);
+  const [withBreakfast, setWithBreakfast] = useState(true);
   const [applyBlackFriday, setApplyBlackFriday] = useState(false);
-  const [defaultBreakfastPrice, setDefaultBreakfastPrice] = useState<number>(35);
+  const [defaultBreakfastPrice, setDefaultBreakfastPrice] = useState<number>(25);
   const [promoShortDate, setPromoShortDate] = useState<string>("05/12");
   const [dynamicTotal, setDynamicTotal] = useState<number | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -266,7 +266,7 @@ if (room.amenities) {
   const rawBreakfastPrice =
     room.breakfast_price != null && Number(room.breakfast_price) > 0
       ? Number(room.breakfast_price)
-      : defaultBreakfastPrice;
+      : defaultBreakfastPrice * accommodation.maxGuests;
 
   const breakfastAddonPerNight =
     rawBreakfastPrice > baseNightPrice
@@ -502,7 +502,7 @@ if (room.amenities) {
                   
                   <div className="text-right shrink-0 pl-4">
                     <div className="text-2xl sm:text-3xl font-extrabold text-primary whitespace-nowrap">
-                      R$ {accommodation.price}
+                      R$ {displayedNightPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                     <div className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">por noite</div>
                   </div>
@@ -590,7 +590,7 @@ if (room.amenities) {
                         </div>
                       )}
                       <div className="text-3xl sm:text-4xl font-extrabold text-primary mb-0.5">
-                        R$ {displayedNightPrice.toLocaleString("pt-BR")}
+                        R$ {displayedNightPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                       <div className="text-xs text-muted-foreground font-medium">
                         por noite ({breakfastSummaryLabel.toLowerCase()})
@@ -691,10 +691,12 @@ if (room.amenities) {
                           <div>
                             <div className="text-sm font-semibold flex items-center gap-1.5">
                               <Coffee className="w-4 h-4 text-amber-600" />
-                              Incluir café da manhã
+                              {withBreakfast ? "Café da manhã incluído" : "Incluir café da manhã"}
                             </div>
                             <div className="text-[11px] text-muted-foreground">
-                              Diária com café: R$ {(baseNightPrice + breakfastAddonPerNight).toLocaleString("pt-BR")}/noite
+                              {withBreakfast
+                                ? `Desmarque para tarifa sem café (R$ ${baseNightPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/noite)`
+                                : `Diária com café: R$ ${(baseNightPrice + breakfastAddonPerNight).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/noite`}
                             </div>
                           </div>
                         </div>
@@ -705,7 +707,9 @@ if (room.amenities) {
                               : "bg-muted text-muted-foreground"
                           }`}
                         >
-                          + R$ {breakfastAddonPerNight.toLocaleString("pt-BR")}/diária
+                          {withBreakfast
+                            ? "Incluso"
+                            : `+ R$ ${breakfastAddonPerNight.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                         </span>
                       </label>
                     ) : (

@@ -96,6 +96,10 @@ const AccommodationCard = ({
 
   const includesCafe = effectiveBreakfastMode === 'included';
   const hasOptionalCafe = effectiveBreakfastMode === 'optional';
+  const hasBreakfastPrice = typeof breakfastPrice === 'number' && breakfastPrice > 0 && breakfastPrice > price;
+  const displayPrice = hasBreakfastPrice ? Number(breakfastPrice) : Number(price);
+  const fmtBrl = (v: number) =>
+    v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const otherAmenities = (amenities || []).filter(
     a => !hasCafe([a])
@@ -174,7 +178,7 @@ const AccommodationCard = ({
               <span className="truncate">
                 {promoBadgeText
                   ? promoBadgeText
-                  : includesCafe
+                  : includesCafe || hasBreakfastPrice
                   ? "Café da manhã incluso"
                   : "Opção com café da manhã"}
               </span>
@@ -259,7 +263,7 @@ const AccommodationCard = ({
               {/* Preço de âncora cortado (-25% off) */}
               <div className="flex items-center gap-1.5 leading-none mb-1">
                 <span className="text-xs sm:text-sm text-muted-foreground line-through font-medium">
-                  R$ {Math.round(price / 0.75).toLocaleString()}
+                  R$ {Math.round(displayPrice / 0.75).toLocaleString("pt-BR")}
                 </span>
                 <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded">
                   -25% OFF
@@ -267,13 +271,15 @@ const AccommodationCard = ({
               </div>
               <div className="flex items-baseline">
                 <span className={`text-2xl sm:text-3xl font-extrabold ${!isActive ? "text-muted-foreground" : "text-primary"}`}>
-                  R$ {Number(price).toLocaleString("pt-BR")}
+                  R$ {fmtBrl(displayPrice)}
                 </span>
                 <span className="text-xs text-muted-foreground ml-1 font-medium">/noite</span>
               </div>
               <p className="text-[11px] text-muted-foreground mt-0.5 font-medium">
                 {includesCafe
                   ? "✓ Com café da manhã incluso"
+                  : hasBreakfastPrice
+                  ? `✓ Com café da manhã • Sem café: R$ ${fmtBrl(Number(price))}`
                   : "Tarifa sem café • Opção c/ café na reserva"}
               </p>
             </div>
