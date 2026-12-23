@@ -129,6 +129,8 @@ const HospedagemDetalhes = () => {
       setLoading(true);
       const roomData = await roomService.getById(parseInt(id!));
       setRoom(roomData);
+      const maxOcc = roomData.max_occupancy ?? roomData.capacity ?? 2;
+      setGuests(Math.max(1, Math.min(2, maxOcc)));
     } catch (error) {
       console.error('Erro ao buscar detalhes do quarto:', error);
       toast.error('Erro ao carregar detalhes da acomodação');
