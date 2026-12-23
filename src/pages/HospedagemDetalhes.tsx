@@ -331,7 +331,7 @@ if (room.amenities) {
 
   const breakfastSummaryLabel =
     isFreeBreakfastUnlocked
-      ? "Café da manhã grátis (por conta do hotel)"
+      ? "Café da manhã grátis"
       : effectiveBreakfastMode === "included"
       ? "Incluso na diária"
       : withBreakfast
