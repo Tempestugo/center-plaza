@@ -510,7 +510,7 @@ export default function AdminHospedagens() {
     e.preventDefault();
     setSaving(true);
     try {
-      const parsedBfPrice = roomForm.breakfast_mode === "optional" && roomForm.breakfast_price !== ""
+      const parsedBfPrice = roomForm.breakfast_mode === "included" && roomForm.breakfast_price !== ""
         ? parseFloat(roomForm.breakfast_price)
         : null;
 
@@ -527,11 +527,11 @@ export default function AdminHospedagens() {
         capacity: Number(roomForm.max_occupancy),
         amenities: syncedAmenities,
         stripe_price_id: roomForm.stripe_price_id || undefined,
-        breakfast_mode: roomForm.breakfast_mode,
+        breakfast_mode: roomForm.breakfast_mode === "included" ? "included" : "none",
         breakfast_price: parsedBfPrice !== null && !isNaN(parsedBfPrice) ? parsedBfPrice : null,
         promo_badge_text: roomForm.promo_badge_text.trim() || null,
         black_friday_promo: roomForm.black_friday_promo ? 1 : 0,
-        free_breakfast_3nights: roomForm.free_breakfast_3nights ? 1 : 0,
+        free_breakfast_3nights: roomForm.breakfast_mode === "included" && roomForm.free_breakfast_3nights ? 1 : 0,
       };
 
       if (roomModal === "create") {
@@ -741,12 +741,10 @@ export default function AdminHospedagens() {
                   <div className="space-y-0.5">
                     {room.room_number && <p className="text-[10px] font-mono text-muted-foreground">Nº {room.room_number}</p>}
                     <p className="text-xs font-semibold leading-tight line-clamp-1">{room.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {room.breakfast_price ? `${fmtCurrency(room.breakfast_price)} c/ café` : `${fmtCurrency(room.price_per_night)}/noite`}
+                    <p className="text-xs text-muted-foreground">{fmtCurrency(room.price_per_night)}/noite</p>
+                    <p className={`text-[10px] font-medium ${room.breakfast_mode === "included" ? "text-emerald-600" : "text-muted-foreground/80"}`}>
+                      {room.breakfast_mode === "included" ? "Com café da manhã" : "Sem café da manhã"}
                     </p>
-                    {room.breakfast_price ? (
-                      <p className="text-[10px] text-muted-foreground/80">{fmtCurrency(room.price_per_night)} s/ café</p>
-                    ) : null}
                     <p className="text-[10px] text-muted-foreground">
                       {room.total_units || 1} unidade{(room.total_units || 1) !== 1 ? "s" : ""} · máx {room.max_occupancy ?? (room as any).capacity} hóspede{(room.max_occupancy ?? (room as any).capacity) !== 1 ? "s" : ""}
                     </p>
@@ -789,16 +787,18 @@ export default function AdminHospedagens() {
                       }
                     </div>
 
-                    {/* Promoção Café da Manhã Grátis (3+ diárias) */}
-                    <div className="flex items-center justify-between pt-0.5">
-                      <span className={`font-medium flex items-center gap-1 ${Number(room.free_breakfast_3nights) === 1 ? "text-emerald-600 font-bold" : "text-stone-400"}`}>
-                        <Coffee className="w-3 h-3" /> Café Grátis (3+ noites)
-                      </span>
-                      {togglingId === room.id
-                        ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-                        : <Switch checked={Number(room.free_breakfast_3nights) === 1} onCheckedChange={() => toggleFreeBreakfast3Nights(room)} className="scale-75" title="Ativar/Desativar Café da Manhã Grátis para estadias a partir de 3 diárias" />
-                      }
-                    </div>
+                    {/* Promoção Café da Manhã Grátis (3+ diárias) — apenas para quartos Com Café */}
+                    {room.breakfast_mode === "included" && (
+                      <div className="flex items-center justify-between pt-0.5">
+                        <span className={`font-medium flex items-center gap-1 ${Number(room.free_breakfast_3nights) === 1 ? "text-emerald-600 font-bold" : "text-stone-400"}`}>
+                          <Coffee className="w-3 h-3" /> Café Grátis (3+ noites)
+                        </span>
+                        {togglingId === room.id
+                          ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                          : <Switch checked={Number(room.free_breakfast_3nights) === 1} onCheckedChange={() => toggleFreeBreakfast3Nights(room)} className="scale-75" title="Ativar/Desativar Café da Manhã Grátis para estadias a partir de 3 diárias" />
+                        }
+                      </div>
+                    )}
                   </div>
                   <div className="flex gap-1 mt-2">
                     <Button variant="ghost" size="icon" className="h-6 w-6 flex-1" onClick={() => openEditRoom(room)}><Edit className="h-3 w-3" /></Button>
@@ -1011,34 +1011,32 @@ export default function AdminHospedagens() {
                       <Input value={roomForm.name} onChange={e => setRoomForm(p => ({ ...p, name: e.target.value }))} placeholder="Ex: Suíte Luxo" required />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Preço Base por Noite (R$) — Sem Café / Padrão</Label>
+                      <Label>Preço por Noite (R$)</Label>
                       <Input type="number" step="0.01" min="0" value={roomForm.price_per_night} onChange={e => setRoomForm(p => ({ ...p, price_per_night: e.target.value }))} required />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Modalidade de Café da Manhã</Label>
+                      <Label>Tipo de Quarto (Café da Manhã)</Label>
                       <Select
-                        value={roomForm.breakfast_mode}
-                        onValueChange={(val: "none" | "included" | "optional") => setRoomForm(p => ({ ...p, breakfast_mode: val }))}
+                        value={roomForm.breakfast_mode === "included" ? "included" : "none"}
+                        onValueChange={(val: "none" | "included") => setRoomForm(p => ({ ...p, breakfast_mode: val, free_breakfast_3nights: val === "included" ? p.free_breakfast_3nights : false }))}
                       >
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none">Tarifa Sem Café da Manhã</SelectItem>
-                          <SelectItem value="optional">Seletor Dinâmico (Sem Café ou Com Café)</SelectItem>
-                          <SelectItem value="included">Café da Manhã Já Incluso no Preço Base</SelectItem>
+                          <SelectItem value="included">Com Café da Manhã Incluso</SelectItem>
+                          <SelectItem value="none">Sem Café da Manhã</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                    {roomForm.breakfast_mode === "optional" && (
+                    {roomForm.breakfast_mode === "included" && (
                       <div className="space-y-1.5">
-                        <Label className="text-amber-700 dark:text-amber-400 font-semibold">Preço da Diária COM Café da Manhã (R$)</Label>
+                        <Label className="text-emerald-700 dark:text-emerald-400 font-semibold">Valor do Café para Desconto 3+ Diárias (R$/diária)</Label>
                         <Input
                           type="number"
                           step="0.01"
                           min="0"
-                          placeholder="Ex: 245.00"
+                          placeholder="Ex: 50.00 (automático: R$ 25 x hóspedes)"
                           value={roomForm.breakfast_price}
                           onChange={e => setRoomForm(p => ({ ...p, breakfast_price: e.target.value }))}
-                          required
                         />
                       </div>
                     )}
@@ -1065,21 +1063,23 @@ export default function AdminHospedagens() {
                         onCheckedChange={(checked) => setRoomForm(p => ({ ...p, black_friday_promo: checked }))}
                       />
                     </div>
-                    <div className="col-span-1 md:col-span-2 p-3.5 rounded-lg border border-emerald-500/50 bg-emerald-950/90 text-white flex items-center justify-between gap-4">
-                      <div className="space-y-0.5">
-                        <div className="text-sm font-bold text-emerald-300 flex items-center gap-1.5">
-                          <Coffee className="w-4 h-4" />
-                          Promoção Café da Manhã Grátis — A partir de 3 Diárias
+                    {roomForm.breakfast_mode === "included" && (
+                      <div className="col-span-1 md:col-span-2 p-3.5 rounded-lg border border-emerald-500/50 bg-emerald-950/90 text-white flex items-center justify-between gap-4">
+                        <div className="space-y-0.5">
+                          <div className="text-sm font-bold text-emerald-300 flex items-center gap-1.5">
+                            <Coffee className="w-4 h-4" />
+                            Promoção Café da Manhã Grátis — A partir de 3 Diárias
+                          </div>
+                          <p className="text-xs text-emerald-100/80">
+                            Em reservas a partir de 3 diárias, desconta o valor do café da manhã de todos os dias (café por conta do hotel), exibindo a economia no card, na calculadora e no WhatsApp.
+                          </p>
                         </div>
-                        <p className="text-xs text-emerald-100/80">
-                          Em reservas a partir de 3 diárias, todos os dias saem com café da manhã por conta do hotel, exibindo a economia no card, na calculadora e na mensagem do WhatsApp.
-                        </p>
+                        <Switch
+                          checked={roomForm.free_breakfast_3nights}
+                          onCheckedChange={(checked) => setRoomForm(p => ({ ...p, free_breakfast_3nights: checked }))}
+                        />
                       </div>
-                      <Switch
-                        checked={roomForm.free_breakfast_3nights}
-                        onCheckedChange={(checked) => setRoomForm(p => ({ ...p, free_breakfast_3nights: checked }))}
-                      />
-                    </div>
+                    )}
                     <div className="space-y-1.5">
                       <Label>Ocupação Máxima</Label>
                       <Input type="number" min="1" max="20" value={roomForm.max_occupancy} onChange={e => setRoomForm(p => ({ ...p, max_occupancy: Number(e.target.value) }))} required />
@@ -1515,34 +1515,32 @@ export default function AdminHospedagens() {
                   <Input value={roomForm.name} onChange={e => setRoomForm(p => ({ ...p, name: e.target.value }))} placeholder="Ex: Suíte Luxo" required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Preço Base por Noite (R$) — Sem Café / Padrão</Label>
+                  <Label>Preço por Noite (R$)</Label>
                   <Input type="number" step="0.01" min="0" value={roomForm.price_per_night} onChange={e => setRoomForm(p => ({ ...p, price_per_night: e.target.value }))} required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Modalidade de Café da Manhã</Label>
+                  <Label>Tipo de Quarto (Café da Manhã)</Label>
                   <Select
-                    value={roomForm.breakfast_mode}
-                    onValueChange={(val: "none" | "included" | "optional") => setRoomForm(p => ({ ...p, breakfast_mode: val }))}
+                    value={roomForm.breakfast_mode === "included" ? "included" : "none"}
+                    onValueChange={(val: "none" | "included") => setRoomForm(p => ({ ...p, breakfast_mode: val, free_breakfast_3nights: val === "included" ? p.free_breakfast_3nights : false }))}
                   >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Tarifa Sem Café da Manhã</SelectItem>
-                      <SelectItem value="optional">Seletor Dinâmico (Sem Café ou Com Café)</SelectItem>
-                      <SelectItem value="included">Café da Manhã Já Incluso no Preço Base</SelectItem>
+                      <SelectItem value="included">Com Café da Manhã Incluso</SelectItem>
+                      <SelectItem value="none">Sem Café da Manhã</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                {roomForm.breakfast_mode === "optional" && (
+                {roomForm.breakfast_mode === "included" && (
                   <div className="space-y-1.5">
-                    <Label className="text-amber-700 dark:text-amber-400 font-semibold">Preço da Diária COM Café da Manhã (R$)</Label>
+                    <Label className="text-emerald-700 dark:text-emerald-400 font-semibold">Valor do Café para Desconto 3+ Diárias (R$/diária)</Label>
                     <Input
                       type="number"
                       step="0.01"
                       min="0"
-                      placeholder="Ex: 245.00"
+                      placeholder="Ex: 50.00 (automático: R$ 25 x hóspedes)"
                       value={roomForm.breakfast_price}
                       onChange={e => setRoomForm(p => ({ ...p, breakfast_price: e.target.value }))}
-                      required
                     />
                   </div>
                 )}

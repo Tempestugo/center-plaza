@@ -260,34 +260,24 @@ if (room.amenities) {
   };
 
   const baseNightPrice = Number(accommodation.price) || 0;
-  const effectiveBreakfastMode: "none" | "included" | "optional" =
-    room.breakfast_mode === "included" ? "included" : "optional";
+  const isBreakfastIncludedRoom = room.breakfast_mode === "included";
 
-  const rawBreakfastPrice =
-    room.breakfast_price != null && Number(room.breakfast_price) > 0
+  const breakfastDiscountPerNight =
+    room.breakfast_price != null && Number(room.breakfast_price) > 0 && Number(room.breakfast_price) < baseNightPrice
       ? Number(room.breakfast_price)
-      : defaultBreakfastPrice * accommodation.maxGuests;
+      : Math.round(defaultBreakfastPrice * accommodation.maxGuests * 100) / 100;
 
-  const breakfastAddonPerNight =
-    rawBreakfastPrice > baseNightPrice
-      ? Math.round((rawBreakfastPrice - baseNightPrice) * 100) / 100
-      : rawBreakfastPrice;
-
-  const hasFreeBreakfast3NightsPromo = Number((room as any).free_breakfast_3nights) === 1;
+  const hasFreeBreakfast3NightsPromo =
+    isBreakfastIncludedRoom && Number((room as any).free_breakfast_3nights) === 1;
   const isFreeBreakfastUnlocked = hasFreeBreakfast3NightsPromo && nights >= 3;
   const freeBreakfastSavings = isFreeBreakfastUnlocked
-    ? Math.round(breakfastAddonPerNight * nights * 100) / 100
+    ? Math.round(breakfastDiscountPerNight * nights * 100) / 100
     : 0;
-  const potential3NightsSavings = Math.round(breakfastAddonPerNight * 3 * 100) / 100;
-
-  const extraBreakfastPerNight =
-    effectiveBreakfastMode === "optional" && withBreakfast && !isFreeBreakfastUnlocked
-      ? breakfastAddonPerNight
-      : 0;
+  const potential3NightsSavings = Math.round(breakfastDiscountPerNight * 3 * 100) / 100;
 
   const baseStayTotal = dynamicTotal !== null ? Number(dynamicTotal) : baseNightPrice * nights;
-  const subtotalPrice = Math.round((baseStayTotal + extraBreakfastPerNight * nights) * 100) / 100;
-  const displayedNightPrice = Math.round((subtotalPrice / nights) * 100) / 100;
+  const subtotalPrice = Math.round(baseStayTotal * 100) / 100;
+  const regularNightPrice = Math.round((subtotalPrice / nights) * 100) / 100;
 
   const checkInDateObj = parseLocalYmd(checkInStr);
   const checkOutDateObj = addDays(checkInDateObj, nights);
@@ -299,8 +289,12 @@ if (room.amenities) {
   const checkInMonth = checkInDateObj.getMonth() + 1; // 1 = Jan, 2 = Feb
   const isJanFebStay = checkInMonth === 1 || checkInMonth === 2;
   const isEligibleForFreeThirdNight = hasBlackFridayPromo && isJanFebStay && nights >= 3;
-  const blackFridayDiscount = isEligibleForFreeThirdNight ? displayedNightPrice : 0;
-  const totalPrice = Math.max(0, Math.round((subtotalPrice - blackFridayDiscount) * 100) / 100);
+  const blackFridayDiscount = isEligibleForFreeThirdNight ? regularNightPrice : 0;
+  const totalPrice = Math.max(
+    0,
+    Math.round((subtotalPrice - blackFridayDiscount - freeBreakfastSavings) * 100) / 100
+  );
+  const displayedNightPrice = Math.round((totalPrice / nights) * 100) / 100;
 
   const handleToggleBlackFridayPromo = (checked: boolean) => {
     setApplyBlackFriday(checked);
@@ -334,10 +328,8 @@ if (room.amenities) {
   const breakfastSummaryLabel =
     isFreeBreakfastUnlocked
       ? "Café da manhã grátis"
-      : effectiveBreakfastMode === "included"
-      ? "Incluso na diária"
-      : withBreakfast
-      ? "Com café da manhã"
+      : isBreakfastIncludedRoom
+      ? "Com café da manhã incluso"
       : "Sem café da manhã";
 
   const whatsappLines = [
@@ -573,7 +565,7 @@ if (room.amenities) {
                       {isFreeBreakfastUnlocked ? (
                         <div className="flex items-center justify-center gap-2 mb-1.5">
                           <span className="text-base text-muted-foreground line-through font-medium">
-                            R$ {(displayedNightPrice + breakfastAddonPerNight).toLocaleString("pt-BR")}
+                            R$ {regularNightPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
                           <span className="text-xs bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-bold px-2 py-0.5 rounded-md">
                             CAFÉ GRÁTIS
@@ -671,52 +663,11 @@ if (room.amenities) {
                       )
                     )}
 
-                    {effectiveBreakfastMode === "optional" && !isFreeBreakfastUnlocked ? (
-                      <label
-                        htmlFor="include-breakfast-checkbox"
-                        className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-all select-none ${
-                          withBreakfast
-                            ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500"
-                            : "border-input hover:bg-muted/40"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            id="include-breakfast-checkbox"
-                            type="checkbox"
-                            checked={withBreakfast}
-                            onChange={(e) => setWithBreakfast(e.target.checked)}
-                            className="h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500 accent-amber-600 cursor-pointer"
-                          />
-                          <div>
-                            <div className="text-sm font-semibold flex items-center gap-1.5">
-                              <Coffee className="w-4 h-4 text-amber-600" />
-                              {withBreakfast ? "Café da manhã incluído" : "Incluir café da manhã"}
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">
-                              {withBreakfast
-                                ? `Desmarque para tarifa sem café (R$ ${baseNightPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/noite)`
-                                : `Diária com café: R$ ${(baseNightPrice + breakfastAddonPerNight).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/noite`}
-                            </div>
-                          </div>
-                        </div>
-                        <span
-                          className={`text-xs font-bold px-2 py-0.5 rounded shrink-0 ${
-                            withBreakfast
-                              ? "bg-amber-500 text-stone-950"
-                              : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {withBreakfast
-                            ? "Incluso"
-                            : `+ R$ ${breakfastAddonPerNight.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                        </span>
-                      </label>
-                    ) : (
-                      <div className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-muted/50 border text-xs font-medium text-muted-foreground">
+                    {!isFreeBreakfastUnlocked && (
+                      <div className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-muted/50 border text-xs font-medium text-muted-foreground">
                         <Coffee className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                         <span>
-                          {effectiveBreakfastMode === "included"
+                          {isBreakfastIncludedRoom
                             ? "Café da manhã incluso na diária"
                             : "Tarifa sem café da manhã"}
                         </span>
@@ -789,24 +740,19 @@ if (room.amenities) {
                     {}
                     <div className="border-t pt-4">
                       <div className="flex justify-between mb-2">
-                        <span>R$ {displayedNightPrice.toLocaleString("pt-BR")} x {nights} {nights === 1 ? "noite" : "noites"}</span>
-                        <span>R$ {subtotalPrice.toLocaleString("pt-BR")}</span>
+                        <span>R$ {regularNightPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} x {nights} {nights === 1 ? "noite" : "noites"}</span>
+                        <span>R$ {subtotalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       {blackFridayDiscount > 0 && (
                         <div className="flex justify-between mb-2 text-amber-600 dark:text-amber-400 font-semibold text-sm">
                           <span>Black Friday (3ª diária grátis)</span>
-                          <span>- R$ {blackFridayDiscount.toLocaleString("pt-BR")}</span>
+                          <span>- R$ {blackFridayDiscount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                         </div>
                       )}
                       {isFreeBreakfastUnlocked && (
                         <div className="flex justify-between mb-2 text-emerald-600 dark:text-emerald-400 font-semibold text-sm">
-                          <span>Café da manhã ({nights} dias)</span>
-                          <span>
-                            <span className="line-through text-muted-foreground font-normal mr-1.5 text-xs">
-                              R$ {freeBreakfastSavings.toLocaleString("pt-BR")}
-                            </span>
-                            GRÁTIS
-                          </span>
+                          <span>Café da manhã grátis ({nights} dias)</span>
+                          <span>- R$ {freeBreakfastSavings.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                         </div>
                       )}
                       <div className="flex justify-between mb-2 text-muted-foreground text-sm">
@@ -819,7 +765,7 @@ if (room.amenities) {
                       </div>
                       <div className="flex justify-between font-semibold text-lg border-t pt-2">
                         <span>Total</span>
-                        <span>R$ {totalPrice.toLocaleString("pt-BR")}</span>
+                        <span>R$ {totalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                     </div>
 

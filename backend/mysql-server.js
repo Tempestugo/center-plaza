@@ -293,6 +293,83 @@ async function initDatabase() {
     }
   } catch (e) { console.error('Erro migração tarifas:', e.message); }
 
+  // Migração única: separar em dois tipos de quarto (Com Café vs Sem Café) e criar cópias Sem Café com as mesmas fotos
+  try {
+    const [[sepMigrated]] = await db.query("SELECT value FROM settings WHERE `key` = 'quartos_separados_cafe_2026_12'");
+    if (!sepMigrated) {
+      const [allRooms] = await db.query("SELECT * FROM room_types WHERE is_visible IS NULL OR is_visible = 1");
+      const targets = [
+        { match: (r) => (r.name || '').toLowerCase().includes('solteiro') || (r.name || '').toLowerCase().includes('individual') || Number(r.max_occupancy) === 1, withCafe: 186.88, withoutCafe: 161.88, cafeValue: 25.00, occ: 1 },
+        { match: (r) => (r.name || '').toLowerCase().includes('triplo') || Number(r.max_occupancy) === 3, withCafe: 398.76, withoutCafe: 323.76, cafeValue: 75.00, occ: 3 },
+        { match: (r) => (r.name || '').toLowerCase().includes('quádruplo') || (r.name || '').toLowerCase().includes('quadruplo') || (r.name || '').toLowerCase().includes('beliche') || Number(r.max_occupancy) >= 4, withCafe: 535.85, withoutCafe: 435.85, cafeValue: 100.00, occ: 4 },
+        { match: (r) => (r.name || '').toLowerCase().includes('duplo') || (r.name || '').toLowerCase().includes('casal') || Number(r.max_occupancy) === 2, withCafe: 256.03, withoutCafe: 206.03, cafeValue: 50.00, occ: 2 },
+      ];
+
+      for (const rm of allRooms) {
+        if ((rm.name || '').toLowerCase().includes('sem café') || (rm.name || '').toLowerCase().includes('sem cafe')) continue;
+        const spec = targets.find(t => t.match(rm));
+        if (!spec) continue;
+
+        let am = [];
+        try {
+          am = Array.isArray(rm.amenities) ? rm.amenities : JSON.parse(rm.amenities || '[]');
+        } catch { am = []; }
+        const amWithCafe = Array.from(new Set([...am, 'Café da manhã']));
+        const amWithoutCafe = am.filter(a => typeof a === 'string' && !a.toLowerCase().includes('café') && !a.toLowerCase().includes('cafe'));
+
+        // 1. Atualiza o quarto atual para ser a versão COM CAFÉ DA MANHÃ
+        await db.execute(
+          "UPDATE room_types SET price_per_night = ?, breakfast_mode = 'included', breakfast_price = ?, amenities = ? WHERE id = ?",
+          [spec.withCafe, spec.cafeValue, JSON.stringify(amWithCafe), rm.id]
+        );
+
+        // 2. Cria a versão SEM CAFÉ DA MANHÃ (caso ainda não exista)
+        const noCafeName = `${rm.name} (Sem Café)`;
+        const [[existingNoCafe]] = await db.query("SELECT id FROM room_types WHERE name = ?", [noCafeName]);
+        if (!existingNoCafe) {
+          const [ins] = await db.execute(
+            "INSERT INTO room_types (hotel_id,name,description,size_sqm,bed_type,bed_count,max_occupancy,amenities,bathroom_type,smoking_allowed,price_per_night,is_active,is_visible,total_units,breakfast_mode,breakfast_price,promo_badge_text,black_friday_promo,free_breakfast_3nights) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+              rm.hotel_id || 1,
+              noCafeName,
+              rm.description || '',
+              rm.size_sqm || 0,
+              rm.bed_type || '',
+              rm.bed_count || 1,
+              spec.occ,
+              JSON.stringify(amWithoutCafe),
+              rm.bathroom_type || 'Privativo',
+              rm.smoking_allowed ? 1 : 0,
+              spec.withoutCafe,
+              rm.is_active !== 0 ? 1 : 0,
+              1,
+              rm.total_units || 1,
+              'none',
+              null,
+              null,
+              0,
+              0
+            ]
+          );
+          const newRoomId = ins.insertId;
+          // Copia as imagens do quarto original para a versão Sem Café
+          const [imgs] = await db.query("SELECT image_data, image_type, url, display_order FROM room_images WHERE room_type_id = ?", [rm.id]);
+          for (const img of imgs) {
+            await db.execute(
+              "INSERT INTO room_images (room_type_id, image_data, image_type, url, display_order) VALUES (?,?,?,?,?)",
+              [newRoomId, img.image_data, img.image_type, img.url, img.display_order || 0]
+            );
+          }
+        }
+      }
+
+      await db.execute(
+        "INSERT INTO settings (`key`, value) VALUES ('quartos_separados_cafe_2026_12', 'done') ON DUPLICATE KEY UPDATE value = 'done'"
+      );
+      console.log('✅ Migração quartos separados (Com Café / Sem Café) concluída.');
+    }
+  } catch (e) { console.error('Erro migração quartos separados:', e.message); }
+
 
 
   const [[admin]] = await db.query("SELECT id FROM users WHERE username = 'admin@centerplaza.com'");

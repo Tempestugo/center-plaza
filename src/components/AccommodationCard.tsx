@@ -72,7 +72,6 @@ const AccommodationCard = ({
 }: AccommodationCardProps) => {
   const navigate = useNavigate();
   const isBlackFridayRoom = Boolean(blackFridayPromo);
-  const isFreeBreakfast3Nights = Boolean(freeBreakfast3Nights);
   const [promoText, setPromoText] = useState<string>(getDefaultShortPromoDate());
 
   useEffect(() => {
@@ -91,13 +90,12 @@ const AccommodationCard = ({
       .catch(() => setPromoText(defaultDate));
   }, []);
 
-  const effectiveBreakfastMode: 'none' | 'included' | 'optional' =
-    breakfastMode === 'included' ? 'included' : 'optional';
+  const effectiveBreakfastMode: 'none' | 'included' =
+    breakfastMode === 'included' ? 'included' : 'none';
 
   const includesCafe = effectiveBreakfastMode === 'included';
-  const hasOptionalCafe = effectiveBreakfastMode === 'optional';
-  const hasBreakfastPrice = typeof breakfastPrice === 'number' && breakfastPrice > 0 && breakfastPrice > price;
-  const displayPrice = hasBreakfastPrice ? Number(breakfastPrice) : Number(price);
+  const isFreeBreakfast3Nights = includesCafe && Boolean(freeBreakfast3Nights);
+  const displayPrice = Number(price);
   const fmtBrl = (v: number) =>
     v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -171,16 +169,12 @@ const AccommodationCard = ({
               3+ DIÁRIAS
             </div>
           </div>
-        ) : isActive && (includesCafe || hasCafe(amenities) || promoBadgeText) ? (
+        ) : isActive && (includesCafe || promoBadgeText) ? (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 text-stone-950 py-1.5 px-3 flex items-center justify-between font-semibold shadow-md">
             <div className="flex items-center gap-1.5 text-xs truncate pr-2">
               <Coffee className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">
-                {promoBadgeText
-                  ? promoBadgeText
-                  : includesCafe || hasBreakfastPrice
-                  ? "Café da manhã incluso"
-                  : "Opção com café da manhã"}
+                {promoBadgeText ? promoBadgeText : "Café da manhã incluso"}
               </span>
             </div>
             <div className="flex items-center gap-1 text-[11px] font-bold bg-black/15 px-2 py-0.5 rounded-full shrink-0">
@@ -276,11 +270,7 @@ const AccommodationCard = ({
                 <span className="text-xs text-muted-foreground ml-1 font-medium">/noite</span>
               </div>
               <p className="text-[11px] text-muted-foreground mt-0.5 font-medium">
-                {includesCafe
-                  ? "✓ Com café da manhã incluso"
-                  : hasBreakfastPrice
-                  ? `✓ Com café da manhã • Sem café: R$ ${fmtBrl(Number(price))}`
-                  : "Tarifa sem café • Opção c/ café na reserva"}
+                {includesCafe ? "✓ Com café da manhã incluso" : "Tarifa sem café da manhã"}
               </p>
             </div>
           </div>
